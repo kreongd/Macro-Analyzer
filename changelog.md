@@ -1,3 +1,8 @@
+# v1.4.3
+- Added Audible Clicks In Player Tab
+- Added Settings Tab In Player Tab
+- Added Ability To Control Click Volume
+
 # v1.4.2
 - Added Base For Player Tab
 - Fixed Some Alignment Issues0

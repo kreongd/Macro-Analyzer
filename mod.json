@@ -4,7 +4,7 @@
         "win": "2.2081",
         "mac": "2.2081"
     },
-    "version": "v1.4.2",
+    "version": "v1.4.3",
     "id": "kreongd.macroanalyzer",
     "name": "Macro Analyzer",
     "developer": "KreonGD",
@@ -15,6 +15,23 @@
     "resources": {
         "spritesheets": {
             "macroAnalyzerTabsSheet": ["resources/icons/*.png"]
+        },
+        "files": ["resources/sounds/*.wav"]
+    },
+    "settings": {
+        "click-volume": {
+            "name": "Click Volume",
+            "description": "Volume of the click sounds played on Player Tab",
+            "type": "float",
+            "default": 7.0,
+            "min": 0.0,
+            "max": 1000.0
+        },
+        "volume-override": {
+            "name": "Volume Override",
+            "description": "Disables Limits For Volume Max (Use At Your Own Risk It Loud :P)",
+            "type": "bool",
+            "default": false
         }
     }
 }

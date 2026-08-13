@@ -227,7 +227,7 @@ void AnalyzerPopup::onOpenFile(CCObject* sender) {
             auto replay = parseResult.unwrap();
             log::info("Parsed Replay: Author={}, Level={}, Frames={}, Duration={}ms",
                 replay.author, replay.levelName, replay.frames.size(), replay.duration);
-
+                
             self->m_currentReplay = replay;
             self->m_hasReplay = true;
             self->m_statsTab->populate(replay);
