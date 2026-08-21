@@ -228,11 +228,11 @@ void AnalyzerPopup::onOpenFile(CCObject* sender) {
             log::info("Parsed Replay: Author={}, Level={}, Frames={}, Duration={}ms",
                 replay.author, replay.levelName, replay.frames.size(), replay.duration);
                 
+            self->m_errorLabel->setVisible(false);
             self->m_currentReplay = replay;
             self->m_hasReplay = true;
             self->m_statsTab->populate(replay);
             self->m_analysisTab->populate(replay);
-            self->m_playerTab->populate(replay);
             self->switchTab(AnalyzerTab::Stats);
         }
     );

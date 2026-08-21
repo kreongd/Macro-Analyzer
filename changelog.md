@@ -1,3 +1,6 @@
+# v1.5.0
+- Finished Player Tab
+
 # v1.4.3
 - Added Audible Clicks In Player Tab
 - Added Settings Tab In Player Tab
