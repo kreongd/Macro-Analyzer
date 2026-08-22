@@ -27,6 +27,12 @@ void AnalyzerPopup::showError(std::string const& message) {
 }
 
 void AnalyzerPopup::switchTab(AnalyzerTab tab) {
+    if(tab != AnalyzerTab::Player) {
+        m_playerTab->pausePlayback();
+    }
+
+    m_statsTab->setVisible(tab == AnalyzerTab::Stats);
+
     m_statsTab->setVisible(tab == AnalyzerTab::Stats);
     m_analysisTab->setVisible(tab == AnalyzerTab::Analysis);
     m_playerTab->setVisible(tab == AnalyzerTab::Player);
@@ -215,6 +221,13 @@ void AnalyzerPopup::onOpenFile(CCObject* sender) {
             auto filePath = path.value();
             auto ext = filePath.extension().string();
             Result<Replay> parseResult = [&]() {
+                auto peek = file::readBinary(filePath);
+                if (peek && peek.unwrap().size() >= 3) {
+                    auto& bytes = peek.unwrap();
+                    if (bytes[0] == 'G' && bytes[1] == 'D' && bytes[2] == 'R') {
+                        return Gdr2Parser::parse(filePath);
+                    }
+                }
                 if (ext == ".json") return JsonParser::parse(filePath);
                 if (ext == ".gdr") return GdrParser::parse(filePath);
                 return Gdr2Parser::parse(filePath);

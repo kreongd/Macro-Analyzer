@@ -1,3 +1,6 @@
+# v1.5.1
+- Fixed Some Parsing Issues
+
 # v1.5.0
 - Finished Player Tab
 

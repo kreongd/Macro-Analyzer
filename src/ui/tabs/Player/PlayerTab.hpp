@@ -8,6 +8,7 @@
 #include <Geode/binding/SongPlaybackDelegate.hpp>
 #include "../../../Replay.hpp"
 #include "PlayerSettingsPopup.hpp"
+#include <Geode/binding/LevelSettingsObject.hpp>
 
 using namespace geode::prelude;
 
@@ -32,6 +33,8 @@ protected:
     void loadCustomSong();
     void startSongStream(std::string const& path);
     void seekSong();
+    void downloadSongFallback(int songID);
+    void resolveSongOffset(GJGameLevel* level);
 
     Replay m_replay;
     bool m_hasReplay = false;
@@ -50,6 +53,8 @@ protected:
     bool m_hasSong = false;
     bool m_songStarted = false;
     std::string m_songPath;
+    double m_songOffsetMs = 0.0;
+    arc::TaskHandle<void> m_songFallbackHandle;
     CCSprite* m_customThumb = nullptr;
 
     SliderNode* m_scrubber = nullptr;
@@ -68,4 +73,5 @@ public:
     ~PlayerTab() override;
     static PlayerTab* create(float width, float height);
     void populate(Replay const& replay);
+    void pausePlayback();
 };

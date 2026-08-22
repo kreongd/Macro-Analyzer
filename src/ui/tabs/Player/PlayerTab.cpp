@@ -1,8 +1,27 @@
 #include "PlayerTab.hpp"
 #include <fmt/format.h>
 #include <algorithm>
+#include <Geode/utils/web.hpp>
+#include <Geode/utils/string.hpp>
+#include <Geode/cocos/support/zip_support/ZipUtils.h>
 
 static constexpr int kSongChannel = 4242;
+
+static std::string urlDecode(std::string const& str) {
+    std::string result;
+    for (size_t i = 0; i < str.size(); i++) {
+        if (str[i] == '%' && i + 2 < str.size()) {
+            int value = std::stoi(str.substr(i + 1, 2), nullptr, 16);
+            result += static_cast<char>(value);
+            i += 2;
+        } else if (str[i] == '+') {
+            result += ' ';
+        } else {
+            result += str[i];
+        }
+    }
+    return result;
+}
 
 bool PlayerTab::init(float width, float height) {
     if (!CCNode::init()) return false;
@@ -152,6 +171,7 @@ void PlayerTab::populate(Replay const& replay) {
         FMODAudioEngine::sharedEngine()->stopMusic(kSongChannel);
     }
     m_hasSong = false;
+    m_songOffsetMs = 0.0;
     m_songStarted = false;
     m_level = nullptr;
     MusicDownloadManager::sharedState()->removeMusicDownloadDelegate(this);
@@ -259,10 +279,33 @@ void PlayerTab::onTogglePlay(CCObject* sender) {
         m_scrubber->getThumb()->setOpacity(255);
         m_customThumb->setVisible(false);
     }
+    if (m_hasSong && m_playing) {
+        auto ch = FMODAudioEngine::sharedEngine()->getActiveMusicChannel(kSongChannel);
+        if (ch) ch->setVolume(FMODAudioEngine::sharedEngine()->getBackgroundMusicVolume());
+    }
 
     auto icon = geode::CircleButtonSprite::createWithSpriteFrameName(
         m_playing ? "icon_pause.png"_spr : "icon_arrow_right.png"_spr,
         0.7f, geode::CircleBaseColor::Green, geode::CircleBaseSize::Small
+    );
+    m_playBtn->setNormalImage(icon);
+    m_playBtn->setScale(0.5f);
+}
+
+void PlayerTab::pausePlayback() {
+    if (!m_playing) return;
+    m_playing = false;
+
+    if (m_hasSong) {
+        FMODAudioEngine::sharedEngine()->pauseMusic(kSongChannel);
+    }
+
+    m_scrubber->setValue((float)m_currentTimeMs);
+    m_scrubber->getThumb()->setOpacity(255);
+    m_customThumb->setVisible(false);
+
+    auto icon = geode::CircleButtonSprite::createWithSpriteFrameName(
+        "icon_arrow_right.png"_spr, 0.7f, geode::CircleBaseColor::Green, geode::CircleBaseSize::Small
     );
     m_playBtn->setNormalImage(icon);
     m_playBtn->setScale(0.5f);
@@ -295,15 +338,13 @@ void PlayerTab::updateButtonIndicators(bool playSounds) {
     bool jump = m_prevJump, left = m_prevLeft, right = m_prevRight;
     while (m_lastFrameIndex < m_replay.frames.size() && m_replay.frames[m_lastFrameIndex].timeStampMs <= m_currentTimeMs) {
         auto& frame = m_replay.frames[m_lastFrameIndex];
-        if (!frame.player2) {
-            if (frame.button == 1) jump = frame.down;
-            else if (frame.button == 2) left = frame.down;
-            else if (frame.button == 3) right = frame.down;
-        }
+        if (frame.button == 1) jump = frame.down;
+        else if (frame.button == 2) left = frame.down;
+        else if (frame.button == 3) right = frame.down;
         m_lastFrameIndex++;
     }
 
-    if (false && playSounds) {
+    if (playSounds) {
         float clickVolume = Mod::get()->getSettingValue<float>("click-volume");
         FMOD::Channel* channel = nullptr;
         if (jump != m_prevJump) FMODAudioEngine::sharedEngine()->m_system->playSound(jump ? m_clickSound : m_releaseSound, nullptr, false, &channel);
@@ -334,10 +375,29 @@ void PlayerTab::levelDownloadFinished(GJGameLevel* level) {
     log::warn("levelDownloadFinished: songID={}", level->m_songID);
     if (level->m_levelID != m_replay.levelId) return;
     m_level = level;
+    resolveSongOffset(level);
     if (m_level->m_songID == 0) {
         loadOfficialTrack();
     } else {
         loadCustomSong();
+    }
+}
+
+void PlayerTab::resolveSongOffset(GJGameLevel* level) {
+    m_songOffsetMs = 0.0;
+    if (level->m_levelString.empty()) return;
+
+    auto decompressed = ZipUtils::decompressString(level->m_levelString, false, -1);
+    auto firstSemi = decompressed.find(';');
+    auto settingsStr = firstSemi != std::string::npos ? decompressed.substr(0, firstSemi) : decompressed;
+
+    auto parts = geode::utils::string::split(settingsStr, ",");
+    for (size_t i = 0; i + 1 < parts.size(); i++) {
+        if (parts[i] == "kA10") {
+            m_songOffsetMs = std::stod(parts[i + 1]) * 1000.0;
+            log::warn("resolveSongOffset: songOffset={}s", parts[i + 1]);
+            break;
+        }
     }
 }
 
@@ -370,7 +430,54 @@ void PlayerTab::downloadSongFinished(int id) {
 
 void PlayerTab::downloadSongFailed(int id, GJSongError errorType) {
     if (!m_level || id != m_level->m_songID) return;
-    log::warn("Failed to download song {} for playback: {}", id, (int)errorType);
+    log::warn("Failed to download song {} for playback: {}, trying fallback", id, (int)errorType);
+    downloadSongFallback(id);
+}
+
+void PlayerTab::downloadSongFallback(int songID) {
+    auto self = Ref<PlayerTab>(this);
+    auto future = geode::utils::web::WebRequest()
+    .bodyString(fmt::format("secret=Wmfd2893gb7&songID={}", songID))
+    .post("http://www.boomlings.com/database/getGJSongInfo.php");
+
+    m_songFallbackHandle = geode::async::spawn(
+        std::move(future),
+        [self, songID](geode::utils::web::WebResponse response) {
+            auto text = response.string().unwrapOr("");
+            auto parts = geode::utils::string::split(text, "~|~");
+
+            std::string downloadUrl;
+            for (size_t i = 0; i + 1 < parts.size(); i += 2) {
+                if (parts[i] == "10") {
+                    downloadUrl = parts[i + 1];
+                    break;
+                }
+            }
+            if (downloadUrl.empty()) {
+                log::warn("Fallback download: no URL found for song{}", songID);
+                return;
+            }
+            downloadUrl = urlDecode(downloadUrl);
+
+            auto fileFuture = geode::utils::web::WebRequest().get(downloadUrl);
+            self->m_songFallbackHandle = geode::async::spawn(
+                std::move(fileFuture),
+                [self, songID](geode::utils::web::WebResponse fileResponse) {
+                    if (!fileResponse.ok()) {
+                        log::warn("Fallback download: bad response for song {}", songID);
+                        return;
+                    }
+                    auto path = MusicDownloadManager::sharedState()->pathForSong(songID);
+                    auto writeResult = fileResponse.into(path);
+                    if (!writeResult) {
+                        log::warn("Fallback download: failed to write file for song {}", songID);
+                        return;
+                    }
+                    self->startSongStream(path);
+                }
+            );
+        }
+    );
 }
 
 void PlayerTab::onPlayback(SongInfoObject* object) {}
@@ -384,5 +491,5 @@ void PlayerTab::startSongStream(std::string const& path) {
 
 void PlayerTab::seekSong() {
     if (!m_hasSong) return;
-    FMODAudioEngine::sharedEngine()->setMusicTimeMS((unsigned int)m_currentTimeMs, false, kSongChannel);
+    FMODAudioEngine::sharedEngine()->setMusicTimeMS((unsigned int)(m_currentTimeMs + m_songOffsetMs), false, kSongChannel);
 }
