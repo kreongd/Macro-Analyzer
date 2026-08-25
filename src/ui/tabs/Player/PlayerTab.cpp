@@ -99,6 +99,20 @@ bool PlayerTab::init(float width, float height) {
     this->addChild(m_jumpLabel);
     m_jumpLabel->setVisible(false);
 
+    m_timelineViewportWidth = width - 80.f;
+    float timelineX = width / 2.f - m_timelineViewportWidth / 2.f;
+    float timelineY = height - 200.f;
+
+    m_timelineTrack = CCDrawNode::create();
+    m_timelineTrack->setPosition(timelineX, timelineY);
+    this->addChild(m_timelineTrack);
+    m_timelineTrack->setVisible(false);
+
+    m_timelinePlayhead = CCLayerColor::create(ccc4(255, 255, 255, 255), 2.f, m_timelineViewportHeight);
+    m_timelinePlayhead->setPosition(timelineX + m_timelineViewportWidth / 2.f - 1.f, timelineY);
+    this->addChild(m_timelinePlayhead, 10);
+    m_timelinePlayhead->setVisible(false);
+
     m_rightIndicator = CCLayerColor::create(ccc4(60, 60, 65, 255), 40.f, 40.f);
     m_rightIndicator->setAnchorPoint({0.5f, 0.5f});
     m_rightIndicator->setPosition(width / 2.f + spacing - shiftX, indicatorY);
@@ -180,6 +194,8 @@ void PlayerTab::populate(Replay const& replay) {
     m_timeLabel->setVisible(true);
     m_playBtn->setVisible(true);
     m_jumpIndicator->setVisible(true);
+    m_timelineTrack->setVisible(true);
+    m_timelinePlayhead->setVisible(true);
 
     bool showLeftRight = replay.platformer;
     m_leftIndicator->setVisible(showLeftRight);
@@ -205,6 +221,7 @@ void PlayerTab::populate(Replay const& replay) {
     m_loadingSpinner->setVisible(true);
     m_playBtn->setEnabled(false);
 
+    rebuildTimeline();
     updateTimeLabel();
     updateButtonIndicators(false);
     resolveLevelSong();
@@ -229,6 +246,7 @@ void PlayerTab::update(float dt) {
         m_customThumb->setVisible(false);
         updateButtonIndicators(true);
         updateTimeLabel();
+        updateTimelineDraw();
         return;
     }
 
@@ -242,6 +260,7 @@ void PlayerTab::update(float dt) {
 
     m_customThumb->setPositionX(m_scrubber->getPositionX() - m_scrubber->getContentSize().width / 2.f + m_scrubber->getContentSize().width * percent);
     updateTimeLabel();
+    updateTimelineDraw();
 }
 
 void PlayerTab::onTogglePlay(CCObject* sender) {
@@ -321,6 +340,7 @@ void PlayerTab::onSlide(SliderNode* sender, float value) {
     m_currentTimeMs = value;
 
     updateTimeLabel();
+    updateTimelineDraw();
     updateButtonIndicators(false);
     seekSong();
 }
@@ -362,6 +382,41 @@ void PlayerTab::updateButtonIndicators(bool playSounds) {
     m_jumpIndicator->setColor(jump ? ccColor3B{140, 255, 140} : ccColor3B{60, 60, 65});
     m_leftIndicator->setColor(left ? ccColor3B{120, 230, 255} : ccColor3B{60, 60, 65});
     m_rightIndicator->setColor(right ? ccColor3B{255, 140, 255} : ccColor3B{60, 60, 65});
+}
+
+void PlayerTab::rebuildTimeline() {
+    m_timelineTrack->clear();
+    bool down = false;
+    double startMs = 0;
+    for (auto& frame : m_replay.frames) {
+        if (frame.button != 1) continue;
+        if (frame.down && !down) {
+            startMs = frame.timeStampMs;
+            down = true;
+        } else if (!frame.down && down) {
+            m_timelineIntervals.emplace_back(startMs, frame.timeStampMs);
+            down = false;
+        }
+    }
+    if (down) {
+        m_timelineIntervals.emplace_back(startMs, m_replay.duration);
+    }
+    updateTimelineDraw();
+}
+
+void PlayerTab::updateTimelineDraw() {
+    m_timelineTrack->clear();
+    double windowStart = m_currentTimeMs - (m_timelineViewportWidth / 2.0) / m_timelinePixelsPerSecond * 1000.0;
+    double windowEnd = m_currentTimeMs + (m_timelineViewportWidth / 2.0) / m_timelinePixelsPerSecond * 1000.0;
+
+    for (auto& interval : m_timelineIntervals) {
+        if (interval.second < windowStart || interval.first > windowEnd) continue;
+        double segStart = std::max(interval.first, windowStart);
+        double segEnd = std::min(interval.second, windowEnd);
+        float x1 = m_timelineViewportWidth / 2.f + (float)((segStart - m_currentTimeMs) / 1000.0) * m_timelinePixelsPerSecond;
+        float x2 = m_timelineViewportWidth / 2.f + (float)((segEnd - m_currentTimeMs) / 1000.0) * m_timelinePixelsPerSecond;
+        m_timelineTrack->drawSegment({x1, m_timelineViewportHeight / 2.f}, {x2, m_timelineViewportHeight / 2.f}, m_timelineViewportHeight / 2.f, ccc4f(0.3f, 1.f, 0.3f, 1.f));
+    }
 }
 
 void PlayerTab::resolveLevelSong() {

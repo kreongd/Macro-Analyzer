@@ -20,6 +20,8 @@ protected:
     void onSlide(SliderNode* sender, float value);
     void updateTimeLabel();
     void updateButtonIndicators(bool playSounds);
+    void rebuildTimeline();
+    void updateTimelineDraw();
     void onOpenSettings(CCObject* sender);
 
     void levelDownloadFinished(GJGameLevel* level) override;
@@ -56,6 +58,12 @@ protected:
     double m_songOffsetMs = 0.0;
     arc::TaskHandle<void> m_songFallbackHandle;
     CCSprite* m_customThumb = nullptr;
+    std::vector<std::pair<double, double>> m_timelineIntervals;
+    CCDrawNode* m_timelineTrack = nullptr;
+    CCLayerColor* m_timelinePlayhead = nullptr;
+    float m_timelineViewportWidth = 0.f;
+    float m_timelineViewportHeight = 30.f;
+    float m_timelinePixelsPerSecond = 300.f;
 
     SliderNode* m_scrubber = nullptr;
     CCLabelBMFont* m_timeLabel = nullptr;

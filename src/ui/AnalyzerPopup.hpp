@@ -6,11 +6,12 @@
 #include "tabs/Stats/StatsTab.hpp"
 #include "tabs/Analysis/AnalysisTab.hpp"
 #include "tabs/Player/PlayerTab.hpp"
+#include "tabs/Convert/ConvertTab.hpp"
 
 using namespace geode::prelude;
 
 enum class AnalyzerTab {
-    Stats, Analysis, Player
+    Stats, Analysis, Player, Convert
 };
 
 class AnalyzerPopup : public Popup {
@@ -20,9 +21,11 @@ protected:
     StatsTab* m_statsTab = nullptr;
     AnalysisTab* m_analysisTab = nullptr;
     PlayerTab* m_playerTab = nullptr;
+    ConvertTab* m_convertTab = nullptr;
     CCMenuItemSpriteExtra* m_statsTabBtn = nullptr;
     CCMenuItemSpriteExtra* m_analysisTabBtn = nullptr;
     CCMenuItemSpriteExtra* m_playerTabBtn = nullptr;
+    CCMenuItemSpriteExtra* m_convertTabBtn = nullptr;
     CCNode* m_loadingContainer = nullptr;
     CCLabelBMFont* m_errorLabel = nullptr;
     Replay m_currentReplay;

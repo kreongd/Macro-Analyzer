@@ -9,6 +9,7 @@ void AnalyzerPopup::showLoading() {
     m_statsTab->setVisible(false);
     m_analysisTab->setVisible(false);
     m_playerTab->setVisible(false);
+    m_convertTab->setVisible(false);
     m_loadingContainer->setVisible(true);
 }
 
@@ -21,6 +22,7 @@ void AnalyzerPopup::showError(std::string const& message) {
     m_statsTab->setVisible(false);
     m_analysisTab->setVisible(false);
     m_playerTab->setVisible(false);
+    m_convertTab->setVisible(false);
     m_loadingContainer->setVisible(false);
     m_errorLabel->setString(message.c_str());
     m_errorLabel->setVisible(true);
@@ -36,21 +38,25 @@ void AnalyzerPopup::switchTab(AnalyzerTab tab) {
     m_statsTab->setVisible(tab == AnalyzerTab::Stats);
     m_analysisTab->setVisible(tab == AnalyzerTab::Analysis);
     m_playerTab->setVisible(tab == AnalyzerTab::Player);
+    m_convertTab->setVisible(tab == AnalyzerTab::Convert);
 
     m_statsTabBtn->setOpacity(tab == AnalyzerTab::Stats ? 255 : 160);
     m_analysisTabBtn->setOpacity(tab == AnalyzerTab::Analysis ? 255 : 160);
     m_playerTabBtn->setOpacity(tab == AnalyzerTab::Player ? 255 : 160);
+    m_convertTabBtn->setOpacity(tab == AnalyzerTab::Convert ? 255 : 160);
 
     if (m_hasReplay) {
         if (tab == AnalyzerTab::Stats) m_statsTab->populate(m_currentReplay);
         else if (tab == AnalyzerTab::Analysis) m_analysisTab->populate(m_currentReplay);
         else if (tab == AnalyzerTab::Player) m_playerTab->populate(m_currentReplay);
+        else if (tab == AnalyzerTab::Convert) m_convertTab->populate(m_currentReplay);
     }
 }
 
 void AnalyzerPopup::onSwitchTab(CCObject* sender) {
     if (sender == m_analysisTabBtn) switchTab(AnalyzerTab::Analysis);
     else if (sender == m_playerTabBtn) switchTab(AnalyzerTab::Player);
+    else if (sender == m_convertTabBtn) switchTab(AnalyzerTab::Convert);
     else switchTab(AnalyzerTab::Stats);
 }
 
@@ -100,6 +106,11 @@ bool AnalyzerPopup::init(float width, float height) {
     m_playerTab->setPosition(sidebarWidth, 0.f);
     m_playerTab->setVisible(false);
     m_mainLayer->addChild(m_playerTab);
+
+    m_convertTab = ConvertTab::create(contentWidth, contentHeight);
+    m_convertTab->setPosition(sidebarWidth, 0.f);
+    m_convertTab->setVisible(false);
+    m_mainLayer->addChild(m_convertTab);
 
     auto sidebarBg = NineSlice::create("GJ_square01.png");
     sidebarBg->setContentSize({sidebarWidth, contentHeight});
@@ -156,6 +167,13 @@ bool AnalyzerPopup::init(float width, float height) {
     );
     m_playerTabBtn->setPosition(50.f, contentHeight - 124.f);
     sidebarMenu->addChild(m_playerTabBtn);
+
+    m_convertTabBtn = CCMenuItemSpriteExtra::create(
+        createSidebarRow("tab_converter.png"_spr, "Convert"),
+        this, menu_selector(AnalyzerPopup::onSwitchTab)
+    );
+    m_convertTabBtn->setPosition(50.f, contentHeight - 166.f);
+    sidebarMenu->addChild(m_convertTabBtn);
 
     m_mainLayer->addChild(sidebarMenu);
 
