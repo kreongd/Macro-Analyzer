@@ -1,5 +1,7 @@
 #include "ConvertTab.hpp"
 #include "../../../writers/Json/JsonWriter.hpp"
+#include "../../../writers/Gdr2/Gdr2Writer.hpp"
+#include "../../../writers/Gdr/GdrWriter.hpp"
 #include <Geode/utils/file.hpp>
 
 bool ConvertTab::init(float width, float height) {
@@ -91,9 +93,59 @@ void ConvertTab::onExportJson(CCObject* sender) {
 }
 
 void ConvertTab::onExportGdr2(CCObject* sender) {
-    m_statusLabel->setString("GDR2 Export Coming Soon...");
+    if (!m_hasReplay) return;
+
+    file::FilePickOptions options = {
+        .defaultPath = std::filesystem::path(m_replay.fileName + ".gdr2"),
+        .filters = { { .description = "GDR2 Replay", .files = { "*.gdr2" } } }
+    };
+
+    auto future = file::pick(file::PickMode::SaveFile, options);
+    m_saveHandle = geode::async::spawn(
+        std::move(future),
+        [self = Ref<ConvertTab>(this)](file::PickResult result) {
+            if (!result) {
+                self->m_statusLabel->setString("Save Failed...");
+                return;
+            }
+            auto path = result.unwrap();
+            if (!path.has_value()) return;
+
+            auto writeResult = Gdr2Writer::write(self->m_replay, path.value());
+            if (!writeResult) {
+                self->m_statusLabel->setString(("Error: "+writeResult.unwrapErr()).c_str());
+                return;
+            }
+            self->m_statusLabel->setString("Saved!");
+        }
+    );
 }
 
 void ConvertTab::onExportGdr(CCObject* sender) {
-    m_statusLabel->setString("GDR Export Coming Soon...");
+    if (!m_hasReplay) return;
+
+    file::FilePickOptions options = {
+        .defaultPath = std::filesystem::path(m_replay.fileName + ".gdr"),
+        .filters = { { .description = "GDR Replay", .files = { "*.gdr" } } }
+    };
+
+    auto future = file::pick(file::PickMode::SaveFile, options);
+    m_saveHandle = geode::async::spawn(
+        std::move(future),
+        [self = Ref<ConvertTab>(this)](file::PickResult result) {
+            if (!result) {
+                self->m_statusLabel->setString("Save Failed...");
+                return;
+            }
+            auto path = result.unwrap();
+            if (!path.has_value()) return;
+
+            auto writeResult = GdrWriter::write(self->m_replay, path.value());
+            if (!writeResult) {
+                self->m_statusLabel->setString(("Error: "+writeResult.unwrapErr()).c_str());
+                return;
+            }
+            self->m_statusLabel->setString("Saved!");
+        }
+    );
 }

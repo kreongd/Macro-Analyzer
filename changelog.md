@@ -1,3 +1,6 @@
+# v1.7.0
+- Added Support For .GDR2 And .GDR Conversion
+
 # v1.6.0
 - Added Convert Tab & JSON Conversion
 
