@@ -40,7 +40,7 @@ void writeFloat64(std::vector<uint8_t>& out, double value) {
 
 }
 
-Result<> Gdr2Writer::write(Replay const& replay, std::filesystem::path const& path) {
+Result<> Gdr2Writer::write(Replay const& replay, asp::fs::Path const& path) {
     std::vector<uint8_t> out;
 
     out.push_back('G');

@@ -5,7 +5,7 @@
 
 using namespace geode::prelude;
 
-Result<> GdrWriter::write(Replay const& replay, std::filesystem::path const& path) {
+Result<> GdrWriter::write(Replay const& replay, asp::fs::Path const& path) {
     auto root = matjson::Value::object();
     root["author"] = replay.author;
 
