@@ -4,148 +4,95 @@
 #include "../../../writers/Gdr/GdrWriter.hpp"
 #include <Geode/utils/file.hpp>
 
-bool ConvertTab::init(float width, float height) {
-    if (!CCNode::init()) return false;
-    this->setContentSize({width, height});
+using namespace geode::prelude;
 
-    auto title = CCLabelBMFont::create("Convert Replay", "goldFont.fnt");
-    title->setScale(0.6f);
-    title->setPosition(width / 2.f, height - 40.f);
-    this->addChild(title);
+bool ConvertTab::init(Replay const& replay) {
+    if (!CCLayer::init()) return false;
+    m_replay = replay;
+
+    auto winSize = CCDirector::sharedDirector()->getWinSize();
 
     auto menu = CCMenu::create();
-    menu->setPosition(0.f, 0.f);
-
-    auto jsonBtn = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("Export JSON"),
-        this, menu_selector(ConvertTab::onExportJson)
-    );
-    jsonBtn->setPosition(width / 2.f, height - 100.f);
-    menu->addChild(jsonBtn);
-
-    auto gdr2Btn = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("Export GDR2"),
-        this, menu_selector(ConvertTab::onExportGdr2)
-    );
-    gdr2Btn->setPosition(width / 2.f, height - 150.f);
-    menu->addChild(gdr2Btn);
-
-    auto gdrBtn = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("Export GDR"),
-        this, menu_selector(ConvertTab::onExportGdr)
-    );
-    gdrBtn->setPosition(width / 2.f, height - 200.f);
-    menu->addChild(gdrBtn);
-
+    menu->setPosition({0, 0});
     this->addChild(menu);
 
-    m_statusLabel = CCLabelBMFont::create("", "chatFont.fnt");
-    m_statusLabel->setScale(0.45f);
-    m_statusLabel->setPosition(width / 2.f, height - 240.f);
-    this->addChild(m_statusLabel);
+    // JSON button
+    auto jsonBtn = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("Convert to JSON", "bigFont.fnt", "GJ_button_01.png", 0.6f),
+        this,
+        menu_selector(ConvertTab::onConvertJson)
+    );
+    jsonBtn->setPosition({winSize.width / 2, winSize.height / 2 + 40});
+    menu->addChild(jsonBtn);
+
+    // GDR2 button
+    auto gdr2Btn = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("Convert to GDR2", "bigFont.fnt", "GJ_button_01.png", 0.6f),
+        this,
+        menu_selector(ConvertTab::onConvertGdr2)
+    );
+    gdr2Btn->setPosition({winSize.width / 2, winSize.height / 2});
+    menu->addChild(gdr2Btn);
+
+    // GDR button
+    auto gdrBtn = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("Convert to GDR", "bigFont.fnt", "GJ_button_01.png", 0.6f),
+        this,
+        menu_selector(ConvertTab::onConvertGdr)
+    );
+    gdrBtn->setPosition({winSize.width / 2, winSize.height / 2 - 40});
+    menu->addChild(gdrBtn);
 
     return true;
 }
 
-ConvertTab* ConvertTab::create(float width, float height) {
-    auto ret = new ConvertTab();
-    if (ret->init(width, height)) {
-        ret->autorelease();
-        return ret;
-    }
-    delete ret;
-    return nullptr;
-}
+void ConvertTab::onConvertJson(CCObject*) {
+    file::FilePickOptions options;
+    options.filters = { { "JSON Files", { "*.json" } } };
+    options.defaultPath = asp::fs::Path(m_replay.fileName + ".json");
 
-void ConvertTab::populate(Replay const& replay) {
-    m_replay = replay;
-    m_hasReplay = true;
-    m_statusLabel->setString("");
-}
-
-void ConvertTab::onExportJson(CCObject* sender) {
-    if (!m_hasReplay) return;
-
-    file::FilePickOptions options = {
-        .defaultPath = std::filesystem::path(m_replay.fileName + ".json"),
-        .filters = { { .description = "JSON Replay", .files = { "*.json" } } }
-    };
-
-    auto future = file::pick(file::PickMode::SaveFile, options);
-    m_saveHandle = geode::async::spawn(
-        std::move(future),
-        [self = Ref<ConvertTab>(this)](file::PickResult result) {
-            if (!result) {
-                self->m_statusLabel->setString("Save Failed");
-                return;
-            }
-            auto path = result.unwrap();
-            if (!path.has_value()) return;
-
-            auto writeResult = JsonWriter::write(self->m_replay, path.value());
-            if (!writeResult) {
-                self->m_statusLabel->setString(("Error: "+writeResult.unwrapErr()).c_str());
-                return;
-            }
-            self->m_statusLabel->setString("Saved!");
+    file::pick(file::PickMode::SaveFile, options).listen([this](auto result) {
+        if (!result) return;
+        auto path = result.unwrap();
+        auto writeResult = JsonWriter::write(m_replay, path);
+        if (writeResult) {
+            FLAlertLayer::create("Success", "Saved as JSON", "OK")->show();
+        } else {
+            FLAlertLayer::create("Error", writeResult.unwrapErr(), "OK")->show();
         }
-    );
+    });
 }
 
-void ConvertTab::onExportGdr2(CCObject* sender) {
-    if (!m_hasReplay) return;
+void ConvertTab::onConvertGdr2(CCObject*) {
+    file::FilePickOptions options;
+    options.filters = { { "GDR2 Files", { "*.gdr2" } } };
+    options.defaultPath = asp::fs::Path(m_replay.fileName + ".gdr2");
 
-    file::FilePickOptions options = {
-        .defaultPath = std::filesystem::path(m_replay.fileName + ".gdr2"),
-        .filters = { { .description = "GDR2 Replay", .files = { "*.gdr2" } } }
-    };
-
-    auto future = file::pick(file::PickMode::SaveFile, options);
-    m_saveHandle = geode::async::spawn(
-        std::move(future),
-        [self = Ref<ConvertTab>(this)](file::PickResult result) {
-            if (!result) {
-                self->m_statusLabel->setString("Save Failed...");
-                return;
-            }
-            auto path = result.unwrap();
-            if (!path.has_value()) return;
-
-            auto writeResult = Gdr2Writer::write(self->m_replay, path.value());
-            if (!writeResult) {
-                self->m_statusLabel->setString(("Error: "+writeResult.unwrapErr()).c_str());
-                return;
-            }
-            self->m_statusLabel->setString("Saved!");
+    file::pick(file::PickMode::SaveFile, options).listen([this](auto result) {
+        if (!result) return;
+        auto path = result.unwrap();
+        auto writeResult = Gdr2Writer::write(m_replay, path);
+        if (writeResult) {
+            FLAlertLayer::create("Success", "Saved as GDR2", "OK")->show();
+        } else {
+            FLAlertLayer::create("Error", writeResult.unwrapErr(), "OK")->show();
         }
-    );
+    });
 }
 
-void ConvertTab::onExportGdr(CCObject* sender) {
-    if (!m_hasReplay) return;
+void ConvertTab::onConvertGdr(CCObject*) {
+    file::FilePickOptions options;
+    options.filters = { { "GDR Files", { "*.gdr" } } };
+    options.defaultPath = asp::fs::Path(m_replay.fileName + ".gdr");
 
-    file::FilePickOptions options = {
-        .defaultPath = std::filesystem::path(m_replay.fileName + ".gdr"),
-        .filters = { { .description = "GDR Replay", .files = { "*.gdr" } } }
-    };
-
-    auto future = file::pick(file::PickMode::SaveFile, options);
-    m_saveHandle = geode::async::spawn(
-        std::move(future),
-        [self = Ref<ConvertTab>(this)](file::PickResult result) {
-            if (!result) {
-                self->m_statusLabel->setString("Save Failed...");
-                return;
-            }
-            auto path = result.unwrap();
-            if (!path.has_value()) return;
-
-            auto writeResult = GdrWriter::write(self->m_replay, path.value());
-            if (!writeResult) {
-                self->m_statusLabel->setString(("Error: "+writeResult.unwrapErr()).c_str());
-                return;
-            }
-            self->m_statusLabel->setString("Saved!");
+    file::pick(file::PickMode::SaveFile, options).listen([this](auto result) {
+        if (!result) return;
+        auto path = result.unwrap();
+        auto writeResult = GdrWriter::write(m_replay, path);
+        if (writeResult) {
+            FLAlertLayer::create("Success", "Saved as GDR", "OK")->show();
+        } else {
+            FLAlertLayer::create("Error", writeResult.unwrapErr(), "OK")->show();
         }
-    );
+    });
 }
