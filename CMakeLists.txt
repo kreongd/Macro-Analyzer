@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-project(kreongd.macroanalyzer VERSION 1.7.0)
+project(kreongd.macroanalyzer VERSION 1.8.0)
+SET(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 if ("${CMAKE_SYSTEM_NAME}" STREQUAL "ios" OR IOS)
     set(CMAKE_OSX_ARCHITECTURES "arm64")
 else()

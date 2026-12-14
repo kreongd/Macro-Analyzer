@@ -1,16 +1,16 @@
 {
-    "geode": "5.9.0",
+    "geode": "6.0.0",
     "gd": {
-        "win": "2.2081",
-        "mac": "2.2081"
+        "win": "2.2091",
+        "mac": "2.2091"
     },
-    "version": "v1.7.0",
+    "version": "v1.8.0",
     "id": "kreongd.macroanalyzer",
     "name": "Macro Analyzer",
     "developer": "KreonGD",
     "description": "Analyze and convert GD macro files",
     "links": {
-        "source": "https://github.com/dickersonweston-eng/Macro-Analyzer"
+        "source": "https://github.com/kreongd/Macro-Analyzer"
     },
     "resources": {
         "spritesheets": {

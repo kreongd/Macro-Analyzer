@@ -1,3 +1,6 @@
+# v1.8.0
+- Updated For Geode v6.0.0 And GD 2.2091
+
 # v1.7.0
 - Added Support For .GDR2 And .GDR Conversion
 
