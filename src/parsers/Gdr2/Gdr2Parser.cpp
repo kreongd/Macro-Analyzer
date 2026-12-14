@@ -78,10 +78,10 @@ private:
 
 }
 
-Result<Replay> Gdr2Parser::parse(std::filesystem::path const& path) {
+Result<Replay> Gdr2Parser::parse(asp::fs::Path const& path) {
     auto readResult = geode::utils::file::readBinary(path);
     if (!readResult) {
-        return Err("Failed to read file: " + readResult.unwrapErr());
+        return Err(fmt::format("Failed to read file: {}", readResult.unwrapErr()));
     }
     auto data = readResult.unwrap();
 
@@ -172,10 +172,10 @@ Result<Replay> Gdr2Parser::parse(std::filesystem::path const& path) {
         });
 
         Replay replay;
-        replay.fileName = path.filename().string();
+        replay.fileName = path.filename() ? std::string(path.filename()->string()) : std::string{};
         replay.fileFormat = ReplayFileFormat::Gdr2;
         replay.author = author.empty() ? "Unknown" : author;
-        replay.botName = botName.empty() ? path.stem().string() : botName;
+        replay.botName = botName.empty() ? std::string(path.stem().value_or("")) : botName;
         replay.botVersion = std::to_string(botVersion);
         replay.description = description;
         replay.levelName = levelName;
