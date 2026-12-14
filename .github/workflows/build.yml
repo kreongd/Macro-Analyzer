@@ -33,7 +33,7 @@ jobs:
           bindings-ref: main
           combine: true
           cli: "latest"
-          sdk: "5.9.0"
+          sdk: "given"
           target: ${{ matrix.config.target }}
           build-config: ${{ matrix.config.build-type || 'Release' }}
 
