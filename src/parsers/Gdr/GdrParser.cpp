@@ -5,13 +5,14 @@
 
 using namespace geode::prelude;
 
-Result<Replay> GdrParser::parse(std::filesystem::path const& path) {
+Result<Replay> GdrParser::parse(asp::fs::Path const& path) {
     auto readResult = file::readBinary(path);
-    if (!readResult) return Err("Failed To Read File: " + readResult.unwrapErr());
+    if (!readResult) return Err(fmt::format("Failed To Read File: {}", readResult.unwrapErr()));
 
     auto decodeResult = MsgPackDecoder::decode(readResult.unwrap());
     if (!decodeResult) return Err("Failed To Decode Msgpack: " + decodeResult.unwrapErr());
 
     auto root = decodeResult.unwrap();
-    return Ok(SchemaParser::makeReplay(root, ReplayFileFormat::Gdr, path.filename().string()));
+    auto fileName = path.filename() ? std::string(path.filename()->string()) : std::string{};
+    return Ok(SchemaParser::makeReplay(root, ReplayFileFormat::Gdr, fileName));
 }
