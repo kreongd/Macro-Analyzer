@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-project(kreongd.macroanalyzer VERSION 1.8.0)
+project(kreongd.macroanalyzer VERSION 1.8.1)
 SET(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
