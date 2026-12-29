@@ -67,7 +67,7 @@ void ConvertTab::onExportJson(CCObject* sender) {
     if (!m_hasReplay) return;
 
     file::FilePickOptions options = {
-        .defaultPath = std::filesystem::path(m_replay.fileName + ".json"),
+        .defaultPath = asp::fs::Path(m_replay.fileName + ".json"),
         .filters = { { .description = "JSON Replay", .files = { "*.json" } } }
     };
 
@@ -96,7 +96,7 @@ void ConvertTab::onExportGdr2(CCObject* sender) {
     if (!m_hasReplay) return;
 
     file::FilePickOptions options = {
-        .defaultPath = std::filesystem::path(m_replay.fileName + ".gdr2"),
+        .defaultPath = asp::fs::Path(m_replay.fileName + ".gdr2"),
         .filters = { { .description = "GDR2 Replay", .files = { "*.gdr2" } } }
     };
 
@@ -125,7 +125,7 @@ void ConvertTab::onExportGdr(CCObject* sender) {
     if (!m_hasReplay) return;
 
     file::FilePickOptions options = {
-        .defaultPath = std::filesystem::path(m_replay.fileName + ".gdr"),
+        .defaultPath = asp::fs::Path(m_replay.fileName + ".gdr"),
         .filters = { { .description = "GDR Replay", .files = { "*.gdr" } } }
     };
 

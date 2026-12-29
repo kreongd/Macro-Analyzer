@@ -237,7 +237,7 @@ void AnalyzerPopup::onOpenFile(CCObject* sender) {
             log::info("Picked File: {}", path.value().string());
 
             auto filePath = path.value();
-            auto ext = filePath.extension().string();
+            auto ext = std::string(filePath.extension().value_or(""));
             Result<Replay> parseResult = [&]() {
                 auto peek = file::readBinary(filePath);
                 if (peek && peek.unwrap().size() >= 3) {
